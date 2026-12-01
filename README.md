@@ -1,42 +1,42 @@
-Тестовое задание для AQA стажёра в компании учи
+# vk-qa-intern-challenge
 
-## Подготовка к работе
+Test task for an AQA intern position at Uchi.ru: end-to-end tests for the "Help" support widget on the [uchi.ru](https://uchi.ru) home page, written with Playwright and TypeScript.
 
-Нужны [Node.js и npm](https://nodejs.org/en/download) и установленный Google Chrome.
-Тесты гоняются в системном Chrome: встроенный Chromium Playwright не загружает виджет поддержки.
+The browser opens the site and clicks the widget the way a user does.
 
-Установите зависимости:
+## Tests
+
+- `opens`: the widget opens. It was in the original repository.
+- `has correct title`: the first popular article, the "Написать нам" (Write to us) button, and the header text "Связь с поддержкой" (Contact support). It was in the original repository.
+- `closes`: the widget closes with the cross button. This test was written from scratch.
+
+## Changes to the original tests
+
+The two original tests failed. Selectors and the order of actions were fixed for the current home page.
+
+- Tests run in the system Chrome (`channel: 'chrome'` in `playwright.config.ts`).
+- Before the page opens, the cookie `ab_mainpage_redesign=a` is set. Without it the home page sometimes opens in a redesign that has no widget.
+- The page is opened with `domcontentloaded`: the full `load` event on uchi.ru often does not fire.
+- The cookie banner is closed with the visible "ОК" button. There are two such buttons on the page, and the banner appears with a delay.
+- The click on "Помощь" (Help) waits until `window.supportWidget` exists. Otherwise an empty shell with a spinner and no articles opens.
+- The list of popular articles is not read in advance with `.all()`. The first item is clicked once it is visible.
+- "Написать нам" is no longer found by `[class^=btn]`: that selector also matched the article rating buttons. It is now the button with the text "Написать нам".
+- The title is checked with `toHaveText` instead of a single `textContent()` snapshot.
+- The close button is found as `button[class^=closeBtn]`. A `div` next to it has the same class prefix. The added `closes` test needs this selector.
+
+## Getting started
+
+Requires [Node.js and npm](https://nodejs.org/en/download) (`.nvmrc`: 22.14) and Google Chrome. Playwright's bundled Chromium does not load the support widget, so the tests run in the system Chrome.
 
 ```shell
 npm ci
-```
-
-## Запуск тестов
-
-```shell
 npx playwright test
 ```
 
-## Что проверяют тесты
+## Project structure
 
-Это e2e-тесты виджета «Помощь» на главной [https://uchi.ru](https://uchi.ru).
-Браузер открывает сайт и кликает по виджету, как пользователь.
-
-- `opens` — виджет открывается. Был в исходном репозитории.
-- `has correct title` — первая популярная статья, кнопка «Написать нам», в шапке текст «Связь с поддержкой». Был в исходном репозитории.
-- `closes` — виджет закрывается крестиком. Самостоятельно написанный тест.
-
-## Что изменено
-
-Исходные два теста падали. Селекторы и порядок действий поправлены под текущую главную.
-
-- Запуск переведён на системный Chrome (`channel: 'chrome'` в `playwright.config.ts`).
-- Перед открытием страницы ставится кука `ab_mainpage_redesign=a`, иначе главная иногда открывается в редизайне без виджета.
-- Страница открывается по `domcontentloaded`: полное событие `load` на uchi.ru часто не наступает.
-- Баннер cookie закрывается по видимой кнопке «ОК». Таких кнопок на странице две, и баннер появляется не сразу.
-- Клик по «Помощь» ждёт, пока появится `window.supportWidget`. Иначе открывается пустая оболочка со спиннером и без статей.
-- Список популярных статей не считывается заранее через `.all()`. Кликается первый элемент, когда он уже виден.
-- «Написать нам» больше не ищется селектором `[class^=btn]`: под него попадали и кнопки оценки статьи. Теперь это кнопка с текстом «Написать нам».
-- Заголовок проверяется через `toHaveText`, а не одним снимком `textContent()`.
-- Крестик закрытия ищется как `button[class^=closeBtn]`. Рядом есть `div` с тем же префиксом класса. Этот селектор нужен добавленному тесту `closes`.
-
+```
+playwright.config.ts   Playwright config (system Chrome, base URL, timeouts)
+tests/widget.page.ts   page object for the widget
+tests/widget.spec.ts   the three tests
+```
